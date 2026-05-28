@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="favicon.ico">
+    <title>Space Fury - 3D Space Shooter</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { overflow: hidden; background: #000; font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; cursor: crosshair; }
+        canvas { display: block; }
+
+        #start-screen {
+            position: fixed; inset: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(ellipse at center, #0a0a2e 0%, #000011 70%);
+            z-index: 100; cursor: pointer;
+            animation: fadeIn 0.5s ease;
+        }
+        #start-screen h1 {
+            font-size: 4em; color: #4488ff;
+            text-shadow: 0 0 30px #4488ff, 0 0 60px #2244aa;
+            margin-bottom: 0.2em; letter-spacing: 0.15em;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        #start-screen .subtitle {
+            font-size: 1.2em; color: #88aacc; margin-bottom: 2em;
+            letter-spacing: 0.3em; text-transform: uppercase;
+        }
+        #start-screen .start-btn {
+            font-size: 1.5em; color: #fff;
+            padding: 0.5em 2em; border: 2px solid #4488ff;
+            border-radius: 4px; background: rgba(68, 136, 255, 0.15);
+            animation: blink 1.5s ease-in-out infinite;
+            letter-spacing: 0.1em;
+        }
+        #start-screen .controls {
+            margin-top: 2em; color: #556688; font-size: 0.9em; text-align: center; line-height: 1.8;
+        }
+        #start-screen .controls kbd {
+            background: rgba(68, 136, 255, 0.2); padding: 0.1em 0.5em;
+            border-radius: 3px; border: 1px solid #334466; color: #88aacc;
+        }
+
+        #hud {
+            position: fixed; inset: 0; pointer-events: none; z-index: 50;
+            display: none;
+        }
+        #hud-top {
+            display: flex; justify-content: space-between; padding: 15px 25px;
+        }
+        #hud-top > div {
+            color: #88aacc; font-size: 1.1em; letter-spacing: 0.1em;
+            text-shadow: 0 0 10px rgba(68, 136, 255, 0.5);
+        }
+        #score-display { color: #44ddff; font-size: 1.4em; font-weight: bold; }
+        #combo-display { color: #ffaa44; transition: opacity 0.3s; }
+        #hud-bottom {
+            position: absolute; bottom: 15px; left: 0; right: 0;
+            display: flex; justify-content: space-between; padding: 0 25px;
+        }
+        #lives-display { color: #ff4466; font-size: 1.3em; }
+        #powerup-display { color: #44ff88; font-size: 1.2em; font-weight: bold; transition: opacity 0.3s; }
+
+        #game-over {
+            position: fixed; inset: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0, 0, 0, 0.85); z-index: 100; cursor: pointer;
+            animation: fadeIn 0.5s ease;
+        }
+        #game-over h1 {
+            font-size: 3.5em; color: #ff4466;
+            text-shadow: 0 0 30px #ff4466; margin-bottom: 0.3em;
+        }
+        #game-over .final-score { font-size: 1.8em; color: #44ddff; margin-bottom: 0.3em; }
+        #game-over .final-wave { font-size: 1.2em; color: #88aacc; margin-bottom: 1.5em; }
+        #game-over .restart-btn {
+            font-size: 1.3em; color: #fff; padding: 0.4em 1.5em;
+            border: 2px solid #4488ff; border-radius: 4px;
+            background: rgba(68, 136, 255, 0.15);
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+
+        /* Touch Controls */
+        #touch-joystick {
+            position: fixed; bottom: 40px; left: 40px;
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: rgba(68, 136, 255, 0.15);
+            border: 2px solid rgba(68, 136, 255, 0.4);
+            z-index: 60; touch-action: none;
+            display: flex; align-items: center; justify-content: center;
+        }
+        #joystick-knob {
+            width: 50px; height: 50px; border-radius: 50%;
+            background: rgba(68, 136, 255, 0.5);
+            border: 2px solid rgba(68, 136, 255, 0.8);
+            transition: transform 0.05s;
+            pointer-events: none;
+        }
+        #touch-fire {
+            position: fixed; bottom: 50px; right: 40px;
+            width: 90px; height: 90px; border-radius: 50%;
+            background: rgba(255, 68, 68, 0.2);
+            border: 2px solid rgba(255, 68, 68, 0.6);
+            z-index: 60; touch-action: none;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2em; cursor: pointer;
+            transition: transform 0.1s, opacity 0.1s;
+            user-select: none; -webkit-user-select: none;
+        }
+        /* Mobile responsive */
+        .mobile-ctrl { display: none; color: #6688aa; }
+        .desktop-ctrl { display: inline; }
+        @media (max-width: 768px) {
+            .mobile-ctrl { display: inline !important; }
+            .desktop-ctrl { display: none !important; }
+            #start-screen h1 { font-size: 2.5em; }
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    </style>
+</head>
+<body>
+    <div id="start-screen">
+        <h1>SPACE FURY</h1>
+        <div class="subtitle">3D Space Shooter</div>
+        <div class="start-btn">CLICK TO START</div>
+        <div class="controls">
+            <span class="desktop-ctrl"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> to move</span><br><span class="mobile-ctrl">Drag left side to move · Tap right to fire</span><br>
+            <span class="desktop-ctrl"><kbd>SPACE</kbd> or <kbd>Z</kbd> to fire</span>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./three.module.js"
+        }
+    }
+    </script>
+    <script type="module" src="game.js"></script>
+</body>
+</html>

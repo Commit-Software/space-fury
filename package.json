@@ -1,0 +1,17 @@
+{
+  "name": "space-fury",
+  "version": "1.0.0",
+  "description": "3D Space Shooter Game",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "open": "node server.mjs && open http://127.0.0.1:8080"
+  },
+  "keywords": ["game", "3d", "shooter", "three.js"],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright": "^1.47.2"
+  }
+}
