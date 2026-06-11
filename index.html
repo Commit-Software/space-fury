@@ -2,137 +2,264 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- viewport-fit=cover for iPhone notch / safe areas; maximum-scale=1 + touch-action prevent double-tap zoom in Safari -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000011">
     <link rel="icon" href="favicon.ico">
-    <title>Space Fury - 3D Space Shooter</title>
+    <title>Space Fury II - 3D Space Shooter</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { overflow: hidden; background: #000; font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; cursor: crosshair; }
-        canvas { display: block; }
+        html, body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            width: 100%;
+            height: 100%;
+            /* Safari: kill rubber-band scrolling, tap highlight, callouts, text selection */
+            position: fixed;
+            inset: 0;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: none;
+        }
+        body { cursor: crosshair; }
+        canvas { display: block; touch-action: none; }
 
-        #start-screen {
+        /* ---------- Screens ---------- */
+        .screen {
             position: fixed; inset: 0;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             background: radial-gradient(ellipse at center, #0a0a2e 0%, #000011 70%);
-            z-index: 100; cursor: pointer;
-            animation: fadeIn 0.5s ease;
+            z-index: 100;
+            animation: fadeIn 0.4s ease;
+            padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+                     max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+            text-align: center;
         }
-        #start-screen h1 {
-            font-size: 4em; color: #4488ff;
+        .screen.hidden { display: none; }
+        .screen h1 {
+            font-size: clamp(2.2em, 9vw, 4.5em); color: #4488ff;
             text-shadow: 0 0 30px #4488ff, 0 0 60px #2244aa;
-            margin-bottom: 0.2em; letter-spacing: 0.15em;
+            margin-bottom: 0.15em; letter-spacing: 0.12em;
             animation: pulse 2s ease-in-out infinite;
         }
-        #start-screen .subtitle {
-            font-size: 1.2em; color: #88aacc; margin-bottom: 2em;
+        .screen .subtitle {
+            font-size: clamp(0.85em, 3vw, 1.2em); color: #88aacc; margin-bottom: 1.6em;
             letter-spacing: 0.3em; text-transform: uppercase;
         }
-        #start-screen .start-btn {
-            font-size: 1.5em; color: #fff;
-            padding: 0.5em 2em; border: 2px solid #4488ff;
-            border-radius: 4px; background: rgba(68, 136, 255, 0.15);
-            animation: blink 1.5s ease-in-out infinite;
-            letter-spacing: 0.1em;
+        .btn {
+            font-size: clamp(1.05em, 4vw, 1.4em); color: #fff;
+            padding: 0.55em 1.8em; border: 2px solid #4488ff;
+            border-radius: 6px; background: rgba(68, 136, 255, 0.15);
+            letter-spacing: 0.1em; cursor: pointer; margin: 0.35em;
+            min-width: 220px; min-height: 48px; /* comfortable touch target */
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: background 0.15s, transform 0.1s;
         }
-        #start-screen .controls {
-            margin-top: 2em; color: #556688; font-size: 0.9em; text-align: center; line-height: 1.8;
+        .btn:active { transform: scale(0.96); background: rgba(68, 136, 255, 0.35); }
+        .btn.primary { animation: blink 1.6s ease-in-out infinite; }
+        .btn.danger { border-color: #ff4466; background: rgba(255, 68, 102, 0.12); }
+        .controls-hint {
+            margin-top: 1.8em; color: #556688; font-size: clamp(0.75em, 2.8vw, 0.95em);
+            line-height: 1.9;
         }
-        #start-screen .controls kbd {
+        .controls-hint kbd {
             background: rgba(68, 136, 255, 0.2); padding: 0.1em 0.5em;
             border-radius: 3px; border: 1px solid #334466; color: #88aacc;
         }
+        .hiscore-line { color: #ffcc44; font-size: clamp(0.9em, 3.2vw, 1.15em); margin-bottom: 1.4em; letter-spacing: 0.1em; }
 
+        /* High score table (game over) */
+        #score-table {
+            margin: 0.8em 0 1.4em; color: #88aacc; font-size: clamp(0.85em, 3vw, 1.05em);
+            border-collapse: collapse; min-width: 240px;
+        }
+        #score-table td { padding: 0.18em 0.9em; }
+        #score-table tr.current { color: #ffcc44; text-shadow: 0 0 12px rgba(255, 204, 68, 0.6); }
+        #game-over-screen h1 { color: #ff4466; text-shadow: 0 0 30px #ff4466; }
+        .final-score { font-size: clamp(1.3em, 5vw, 1.9em); color: #44ddff; margin-bottom: 0.2em; }
+        .final-wave { font-size: clamp(0.9em, 3.4vw, 1.2em); color: #88aacc; margin-bottom: 0.6em; }
+        .new-record { color: #ffcc44; font-size: clamp(1em, 4vw, 1.3em); letter-spacing: 0.2em; animation: pulse 1s ease-in-out infinite; margin-bottom: 0.6em; }
+
+        /* Pause screen sits over the live canvas */
+        #pause-screen { background: rgba(0, 0, 17, 0.82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+        #pause-screen h1 { color: #88aacc; text-shadow: 0 0 24px #4488ff; font-size: clamp(1.8em, 7vw, 3em); }
+
+        /* ---------- HUD ---------- */
         #hud {
-            position: fixed; inset: 0; pointer-events: none; z-index: 50;
-            display: none;
+            position: fixed; inset: 0; pointer-events: none; z-index: 50; display: none;
+            padding-top: max(10px, env(safe-area-inset-top));
+            padding-left: max(10px, env(safe-area-inset-left));
+            padding-right: max(10px, env(safe-area-inset-right));
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
         }
-        #hud-top {
-            display: flex; justify-content: space-between; padding: 15px 25px;
-        }
-        #hud-top > div {
-            color: #88aacc; font-size: 1.1em; letter-spacing: 0.1em;
-            text-shadow: 0 0 10px rgba(68, 136, 255, 0.5);
-        }
-        #score-display { color: #44ddff; font-size: 1.4em; font-weight: bold; }
+        #hud-top { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 14px; gap: 8px; }
+        #hud-top > div { color: #88aacc; font-size: clamp(0.8em, 3vw, 1.1em); letter-spacing: 0.08em; text-shadow: 0 0 10px rgba(68, 136, 255, 0.5); }
+        #score-display { color: #44ddff; font-size: clamp(1em, 3.6vw, 1.4em); font-weight: bold; }
+        #hiscore-display { color: #ffcc44; font-size: clamp(0.7em, 2.6vw, 0.9em); }
         #combo-display { color: #ffaa44; transition: opacity 0.3s; }
         #hud-bottom {
-            position: absolute; bottom: 15px; left: 0; right: 0;
-            display: flex; justify-content: space-between; padding: 0 25px;
+            position: absolute; left: 0; right: 0;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            display: flex; justify-content: space-between; align-items: flex-end;
+            padding: 0 max(16px, env(safe-area-inset-left)) 0 max(16px, env(safe-area-inset-right));
         }
-        #lives-display { color: #ff4466; font-size: 1.3em; }
-        #powerup-display { color: #44ff88; font-size: 1.2em; font-weight: bold; transition: opacity 0.3s; }
+        #lives-display { color: #ff4466; font-size: clamp(1em, 4vw, 1.3em); }
+        #weapon-display { color: #88ccff; font-size: clamp(0.8em, 3vw, 1em); }
+        #powerup-display { color: #44ff88; font-size: clamp(0.85em, 3.2vw, 1.2em); font-weight: bold; transition: opacity 0.3s; }
 
-        #game-over {
-            position: fixed; inset: 0;
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            background: rgba(0, 0, 0, 0.85); z-index: 100; cursor: pointer;
-            animation: fadeIn 0.5s ease;
+        /* Boss health bar */
+        #boss-bar {
+            position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 44px);
+            left: 50%; transform: translateX(-50%);
+            width: min(70vw, 420px); display: none;
         }
-        #game-over h1 {
-            font-size: 3.5em; color: #ff4466;
-            text-shadow: 0 0 30px #ff4466; margin-bottom: 0.3em;
+        #boss-bar .boss-name {
+            text-align: center; color: #ff6688; font-size: clamp(0.7em, 2.6vw, 0.9em);
+            letter-spacing: 0.3em; margin-bottom: 4px; text-shadow: 0 0 12px #ff2244;
         }
-        #game-over .final-score { font-size: 1.8em; color: #44ddff; margin-bottom: 0.3em; }
-        #game-over .final-wave { font-size: 1.2em; color: #88aacc; margin-bottom: 1.5em; }
-        #game-over .restart-btn {
-            font-size: 1.3em; color: #fff; padding: 0.4em 1.5em;
-            border: 2px solid #4488ff; border-radius: 4px;
-            background: rgba(68, 136, 255, 0.15);
-            animation: blink 1.5s ease-in-out infinite;
+        #boss-bar .bar-bg {
+            height: 10px; border: 1px solid rgba(255, 68, 102, 0.7); border-radius: 5px;
+            background: rgba(40, 0, 10, 0.6); overflow: hidden;
+        }
+        #boss-bar .bar-fill {
+            height: 100%; width: 100%;
+            background: linear-gradient(90deg, #ff2244, #ff8844);
+            transition: width 0.15s linear;
+        }
+
+        /* Wave announcement */
+        #wave-announce {
+            position: absolute; top: 38%; left: 0; right: 0; text-align: center;
+            color: #44ddff; font-size: clamp(1.6em, 7vw, 3em); letter-spacing: 0.4em;
+            text-shadow: 0 0 30px #4488ff; opacity: 0; pointer-events: none;
+            transition: opacity 0.4s;
+        }
+        #wave-announce.boss { color: #ff4466; text-shadow: 0 0 30px #ff2244; }
+
+        /* HUD buttons (pause / mute) - pointer events enabled individually */
+        .hud-btn {
+            pointer-events: auto; cursor: pointer;
+            width: 44px; height: 44px; border-radius: 50%;
+            border: 1px solid rgba(136, 170, 204, 0.5);
+            background: rgba(10, 20, 40, 0.5);
+            color: #88aacc; font-size: 1.1em;
+            display: flex; align-items: center; justify-content: center;
+            touch-action: manipulation;
+        }
+        .hud-btn:active { background: rgba(68, 136, 255, 0.4); }
+        #hud-buttons { display: flex; gap: 10px; }
+
+        /* ---------- Touch controls ---------- */
+        /* Dynamic joystick: appears where the thumb lands on the left half */
+        #touch-joystick {
+            position: fixed; width: 120px; height: 120px; border-radius: 50%;
+            background: rgba(68, 136, 255, 0.12);
+            border: 2px solid rgba(68, 136, 255, 0.35);
+            z-index: 60; display: none; pointer-events: none;
+            transform: translate(-50%, -50%);
+        }
+        #joystick-knob {
+            position: absolute; left: 50%; top: 50%;
+            width: 52px; height: 52px; border-radius: 50%;
+            margin: -26px 0 0 -26px;
+            background: rgba(68, 136, 255, 0.45);
+            border: 2px solid rgba(68, 136, 255, 0.8);
+            pointer-events: none;
+        }
+        #touch-hint {
+            position: fixed; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 56px);
+            left: 0; right: 0; text-align: center;
+            color: rgba(136, 170, 204, 0.6); font-size: 0.85em; z-index: 55;
+            pointer-events: none; display: none; letter-spacing: 0.06em;
         }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
-        /* Touch Controls */
-        #touch-joystick {
-            position: fixed; bottom: 40px; left: 40px;
-            width: 120px; height: 120px;
-            border-radius: 50%;
-            background: rgba(68, 136, 255, 0.15);
-            border: 2px solid rgba(68, 136, 255, 0.4);
-            z-index: 60; touch-action: none;
-            display: flex; align-items: center; justify-content: center;
+        /* Control hints: toggled via body.touch class set by game.js (touch detection
+           beats width media queries, which misfire on iPads/small windows) */
+        .mobile-ctrl { display: none; }
+        body.touch .mobile-ctrl { display: inline; }
+        body.touch .desktop-ctrl { display: none; }
+
+        /* Landscape phones: tighten vertical spacing */
+        @media (max-height: 450px) {
+            .screen h1 { margin-bottom: 0; }
+            .screen .subtitle { margin-bottom: 0.7em; }
+            .controls-hint { margin-top: 0.7em; }
         }
-        #joystick-knob {
-            width: 50px; height: 50px; border-radius: 50%;
-            background: rgba(68, 136, 255, 0.5);
-            border: 2px solid rgba(68, 136, 255, 0.8);
-            transition: transform 0.05s;
-            pointer-events: none;
-        }
-        #touch-fire {
-            position: fixed; bottom: 50px; right: 40px;
-            width: 90px; height: 90px; border-radius: 50%;
-            background: rgba(255, 68, 68, 0.2);
-            border: 2px solid rgba(255, 68, 68, 0.6);
-            z-index: 60; touch-action: none;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 2em; cursor: pointer;
-            transition: transform 0.1s, opacity 0.1s;
-            user-select: none; -webkit-user-select: none;
-        }
-        /* Mobile responsive */
-        .mobile-ctrl { display: none; color: #6688aa; }
-        .desktop-ctrl { display: inline; }
-        @media (max-width: 768px) {
-            .mobile-ctrl { display: inline !important; }
-            .desktop-ctrl { display: none !important; }
-            #start-screen h1 { font-size: 2.5em; }
-        }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
     </style>
 </head>
 <body>
-    <div id="start-screen">
-        <h1>SPACE FURY</h1>
-        <div class="subtitle">3D Space Shooter</div>
-        <div class="start-btn">CLICK TO START</div>
-        <div class="controls">
-            <span class="desktop-ctrl"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd> to move</span><br><span class="mobile-ctrl">Drag left side to move · Tap right to fire</span><br>
-            <span class="desktop-ctrl"><kbd>SPACE</kbd> or <kbd>Z</kbd> to fire</span>
+    <!-- Start screen -->
+    <div id="start-screen" class="screen">
+        <h1>SPACE FURY II</h1>
+        <div class="subtitle">Remastered</div>
+        <div class="hiscore-line" id="start-hiscore"></div>
+        <div class="btn primary" id="start-btn">TAP TO START</div>
+        <div class="controls-hint">
+            <span class="desktop-ctrl"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows to move &nbsp;·&nbsp; <kbd>SPACE</kbd> to fire &nbsp;·&nbsp; <kbd>P</kbd> pause</span>
+            <span class="mobile-ctrl">Touch &amp; drag left side to move<br>Hold right side to fire</span>
         </div>
     </div>
+
+    <!-- Pause screen -->
+    <div id="pause-screen" class="screen hidden">
+        <h1>PAUSED</h1>
+        <div class="btn primary" id="resume-btn">RESUME</div>
+        <div class="btn" id="mute-btn-menu">SOUND: ON</div>
+        <div class="btn danger" id="quit-btn">QUIT TO MENU</div>
+    </div>
+
+    <!-- Game over screen -->
+    <div id="game-over-screen" class="screen hidden">
+        <h1>GAME OVER</h1>
+        <div class="new-record hidden" id="new-record">NEW RECORD!</div>
+        <div class="final-score" id="final-score">Score: 0</div>
+        <div class="final-wave" id="final-wave">Wave 1</div>
+        <table id="score-table"></table>
+        <div class="btn primary" id="restart-btn">PLAY AGAIN</div>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud">
+        <div id="hud-top">
+            <div>
+                <div id="score-display">SCORE <span id="score">0</span></div>
+                <div id="hiscore-display">BEST <span id="hiscore">0</span></div>
+            </div>
+            <div id="wave-display">WAVE <span id="wave">1</span></div>
+            <div id="hud-buttons">
+                <div class="hud-btn" id="mute-btn" aria-label="Toggle sound">&#x1F50A;</div>
+                <div class="hud-btn" id="pause-btn" aria-label="Pause">&#10074;&#10074;</div>
+            </div>
+        </div>
+        <div id="boss-bar">
+            <div class="boss-name" id="boss-name">DREADNOUGHT</div>
+            <div class="bar-bg"><div class="bar-fill" id="boss-fill"></div></div>
+        </div>
+        <div id="wave-announce"></div>
+        <div id="hud-bottom">
+            <div>
+                <div id="lives-display"><span id="lives">&hearts;&hearts;&hearts;</span></div>
+                <div id="weapon-display">GUN LV <span id="weapon">1</span></div>
+            </div>
+            <div id="combo-display">COMBO x<span id="combo">0</span></div>
+            <div id="powerup-display"></div>
+        </div>
+    </div>
+
+    <!-- Touch joystick (dynamic position) -->
+    <div id="touch-joystick"><div id="joystick-knob"></div></div>
+    <div id="touch-hint">drag left = move &nbsp;·&nbsp; hold right = fire</div>
 
     <script type="importmap">
     {

@@ -15,7 +15,8 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-    let file = req.url === '/' ? '/index.html' : req.url.split('?')[0];
+    let file = req.url.split('?')[0];
+    if (file === '/') file = '/index.html';
     const ext = path.extname(file);
     const filePath = path.join(__dirname, file);
     fs.readFile(filePath, (err, data) => {
